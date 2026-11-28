@@ -1,28 +1,42 @@
-# City Farmac · Instancia 1: Template y vistas
+# City Farmac · Instancia 2: Base de datos y ABM
 
-Proyecto de **Producción Web · Análisis de Sistemas** (Da Vinci). Maquetado del sitio público y del panel de administración de City Farmac, con datos de ejemplo.
+Proyecto de **Producción Web · Análisis de Sistemas** (Da Vinci). Continuación de la Instancia 1: template y vistas del sitio público y del panel administrativo.
 
 - **Integrantes:** Sergio Omar Trujillo Quiroz y Marcelo Tremari
 - **Repositorio:** https://github.com/Ma-Tr3/CityFarmac
-- **Tecnologías:** PHP 8+, HTML5, CSS3
+- **Tecnologías:** PHP 8+, PDO, MySQL/MariaDB, HTML5, CSS3 y JavaScript.
 
 ## Alcance
 
-No requiere una base de datos SQL. El proyecto comienza con datos de ejemplo y guarda los cambios en `upload/datos/cityfarmac.json`. El registro y el inicio de sesión funcionan; el panel controla el acceso según los permisos del perfil. Los formularios de administración permiten gestionar los registros.
+La segunda instancia incorpora persistencia SQL para categorías, marcas, productos y comentarios, con operaciones de administración y consulta del catálogo. El registro, inicio de sesión, usuarios y perfiles conservan el almacenamiento JSON de la primera instancia (`upload/datos/cityfarmac.json`). No forman parte del esquema SQL actual.
 
-## Cómo abrir el proyecto
+## Instalación y ejecución
 
-Requisitos: XAMPP (o un servidor con PHP 8 o superior). No requiere configurar una base de datos SQL.
+1. Copiar la carpeta del proyecto dentro de `htdocs` (Mac: `/Applications/XAMPP/xamppfiles/htdocs`).
+2. Iniciar Apache y MySQL en XAMPP.
+3. Abrir `http://localhost/phpmyadmin/`, seleccionar Importar y cargar `sql/CityFarmac_tp2.sql` en una instalación nueva. El script crea la base `cityfarmac` y carga datos de ejemplo. No volver a importarlo sobre tablas existentes sin revisar los datos.
+4. Revisar `config/conexion.php`: host `127.0.0.1`, puerto predeterminado del código `3307`, base `cityfarmac`, usuario `root` y contraseña vacía. Si MySQL usa el puerto habitual `3306`, ajustar el puerto en el archivo o mediante `DB_PORT`. También admite `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
+5. Abrir `http://localhost/CityFarmac-main/` (adaptar al nombre real de la carpeta). `index.php` redirige al inicio público.
+6. Para el registro y la administración de usuarios, PHP necesita permisos de escritura en `upload/datos`.
 
-1. Copiar la carpeta del proyecto dentro de `htdocs` (en XAMPP para Mac: `/Applications/XAMPP/xamppfiles/htdocs`). La carpeta puede tener cualquier nombre.
-2. Iniciar **Apache** desde el panel de control de XAMPP.
-3. Abrir en el navegador: `http://localhost/CityFarmac/` (reemplazar `CityFarmac` por el nombre de la carpeta si es distinto).
+## Diagrama entidad-relación (DER)
 
-`index.php` redirige al inicio del sitio público.
+![DER de City Farmac](docs/DER.svg)
+
+[Versión PNG](docs/DER.png) · [Fuente Graphviz editable](docs/DER.dot)
+
+| Relación | Cardinalidad | Clave foránea |
+|---|---|---|
+| Categoría – subcategoría | 0..1 padre a 0..N hijas | `categorias.categoria_padre_id` |
+| Categoría – producto | 1 a 0..N | `productos.categoria_id` |
+| Marca – producto | 1 a 0..N | `productos.marca_id` |
+| Producto – comentario | 1 a 0..N | `comentarios.producto_id` |
+
+PK: clave primaria; FK: clave foránea; UQ: valor único. `padre_unicidad` es una columna generada que, junto con `nombre`, impide repetir categorías bajo el mismo padre. El precio debe ser positivo y el ranking estar entre 1 y 5. Los comentarios almacenan el email, no una FK a usuarios.
 
 ## Ruta base
 
-El proyecto detecta automáticamente su ruta base a partir de la ubicación de la carpeta. Si cambiás su nombre, abrí el sitio usando ese nombre en la URL.
+La ruta se adapta al nombre de la carpeta mediante los helpers de `views/layouts/rutas.php`.
 
 ## Vistas
 
@@ -34,8 +48,8 @@ Dirección base de los ejemplos: `http://localhost/CityFarmac/` (ajustala al nom
 |---|---|
 | Home | `views/public/inicio.php` |
 | Listado de productos | `views/public/catalogo.php` |
-| Listado con filtros | `views/public/catalogo.php?categoria=Cuidado facial&marca=Dermacare` |
-| Listado vacío | `views/public/catalogo.php?categoria=Dermocosmética&marca=Aura` |
+| Listado con filtros | `views/public/catalogo.php` (usar los filtros de la interfaz) |
+| Listado vacío | `views/public/catalogo.php` (combinar filtros sin resultados) |
 | Detalle de producto | `views/public/detalle.php?id=1` |
 | Contáctenos | `views/public/contacto.php` |
 | Página 404 | `error-404.php` |
@@ -69,3 +83,33 @@ Dirección base de los ejemplos: `http://localhost/CityFarmac/` (ajustala al nom
 | Perfiles (edición) | `views/admin/editar-perfiles.php` |
 
 ## Estructura de carpetas
+
+```text
+CityFarmac-main/
+├── assets/          # CSS, JavaScript e imágenes
+├── config/          # Conexión PDO
+├── controladores/   # Operaciones del catálogo
+├── data/            # Sesión, acceso y almacenamiento JSON
+├── docs/            # DER
+├── modelos/         # Consultas SQL del catálogo
+├── sql/             # CityFarmac_tp2.sql
+├── upload/          # Datos persistentes y archivos
+├── views/
+│   ├── admin/
+│   ├── layouts/
+│   ├── partials/
+│   └── public/
+├── index.php
+├── login.php
+├── registro.php
+└── README.md
+```
+
+## Pruebas sugeridas
+
+- Verificar catálogo, filtros, detalle y comentarios.
+- Iniciar sesión con la cuenta de prueba y verificar altas, modificaciones y cambios de estado de productos, marcas y categorías.
+- Aprobar/desaprobar comentarios y comprobar los cambios en MySQL.
+- Registrar un usuario y verificar su persistencia JSON.
+
+Las credenciales indicadas son exclusivamente para desarrollo local; no utilizar en producción.

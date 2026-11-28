@@ -9,6 +9,7 @@ $esAdminCityFarmac = strpos($relativoCityFarmac, '/views/admin/') === 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CityFarmac</title>
+    <link rel="icon" type="image/svg+xml" href="<?= rutaCityFarmac('assets/img/favicon.svg') ?>">
     <link rel="stylesheet" href="<?= rutaCityFarmac('assets/css/styles.css') ?>">
     <?php
     // Normaliza también los enlaces definidos por cada vista.

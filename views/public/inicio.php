@@ -1,29 +1,53 @@
 <?php
 
 require_once __DIR__ . '/../layouts/rutas.php';
+require_once __DIR__ . '/../../modelos/catalogo.php';
+
 $css = '<link rel="stylesheet" href="' . rutaCityFarmac('assets/css/public.css') . '">
         <link rel="stylesheet" href="' . rutaCityFarmac('assets/css/header-footer.css') . '">';
 
-require_once __DIR__ . '/../layouts/head.php';
+$destacados = [];
+$errorCatalogo = false;
 
-$datos = require __DIR__ . '/../../data/admin.php';
-$destacados = array_values(array_filter(productosPublicos($datos), function ($p) {
-    return !empty($p['destacado']);
-}));
+try {
+    $productos = listarProductosPublicos();
+
+    usort($productos, static function (array $a, array $b): int {
+        return ((float) $b['puntaje'] <=> (float) $a['puntaje'])
+            ?: ((int) $a['id'] <=> (int) $b['id']);
+    });
+
+    foreach ($productos as $posicion => $producto) {
+        if ($posicion < 10 || (int) $producto['destacado'] === 1) {
+            $destacados[] = $producto;
+        }
+    }
+
+    shuffle($destacados);
+    $destacados = array_slice($destacados, 0, 6);
+} catch (PDOException $error) {
+    error_log($error->getMessage());
+    http_response_code(503);
+    $errorCatalogo = true;
+}
+
+require_once __DIR__ . '/../layouts/head.php';
 ?>
 
 <body>
     <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 
     <main class="cf-contenedor">
-
         <section class="cf-hero">
             <div class="cf-hero-texto">
                 <p class="cf-etiqueta">Tu rutina, tu bienestar</p>
                 <h1>Cuidarte se siente bien.</h1>
                 <p>Descubrí productos de farmacia y perfumería para acompañarte en cada momento del día.</p>
-                <a href="<?= rutaCityFarmac('views/public/catalogo.php') ?>" class="cf-boton">Explorar productos →</a>
+                <a href="<?= rutaCityFarmac('views/public/catalogo.php') ?>" class="cf-boton">
+                    Explorar productos →
+                </a>
             </div>
+
             <div class="cf-hero-frascos">
                 <div class="cf-frasco">
                     <span>Hydra Lab</span><strong>Daily Moisture</strong><span>50 ml</span>
@@ -46,27 +70,44 @@ $destacados = array_values(array_filter(productosPublicos($datos), function ($p)
                 <a href="<?= rutaCityFarmac('views/public/catalogo.php') ?>">Ver todos →</a>
             </div>
 
+            <?php if ($errorCatalogo): ?>
+                <p>El catálogo no está disponible. Intentá nuevamente en unos minutos.</p>
+            <?php elseif (!$destacados): ?>
+                <p>No hay productos para mostrar</p>
+            <?php endif; ?>
+
             <div class="cf-grilla">
                 <?php foreach ($destacados as $p): ?>
+                    <?php $estrellas = (int) round((float) $p['puntaje']); ?>
+
                     <article class="cf-tarjeta">
                         <div class="cf-tarjeta-imagen">
-                            <img src="<?= escaparDato(imagenUrl($p['imagen'])) ?>" alt="<?= escaparDato($p['nombre']) ?>">
+                            <img src="<?= rutaCityFarmac($p['imagen'] ?: 'assets/img/products/solar.svg') ?>"
+                                 alt="<?= escaparDato($p['nombre']) ?>">
                         </div>
-                        <p class="cf-marca"><?= htmlspecialchars($p['marca']) ?></p>
-                        <h3 class="cf-nombre"><?= htmlspecialchars($p['nombre']) ?></h3>
+
+                        <p class="cf-marca"><?= escaparDato($p['marca']) ?></p>
+                        <h3 class="cf-nombre"><?= escaparDato($p['nombre']) ?></h3>
+
                         <p class="cf-puntaje">
-                            <?= str_repeat('★', $p['puntaje']) . str_repeat('☆', 5 - $p['puntaje']) ?>
-                            (<?= number_format($p['puntaje'], 1) ?>)
+                            <?= str_repeat('★', $estrellas) . str_repeat('☆', 5 - $estrellas) ?>
+                            (<?= number_format((float) $p['puntaje'], 1, ',', '.') ?>)
                         </p>
+
                         <div class="cf-tarjeta-pie">
-                            <span class="cf-precio">$ <?= number_format($p['precio'], 0, ',', '.') ?></span>
-                            <a href="<?= rutaCityFarmac('views/public/detalle.php') ?>?id=<?= $p['id'] ?>" class="cf-boton-detalle">Ver detalle ↗</a>
+                            <span class="cf-precio">
+                                $ <?= number_format((float) $p['precio'], 2, ',', '.') ?>
+                            </span>
+
+                            <a href="<?= rutaCityFarmac('views/public/detalle.php') ?>?id=<?= (int) $p['id'] ?>"
+                               class="cf-boton-detalle">
+                                Ver detalle ↗
+                            </a>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
         </section>
-
     </main>
 
     <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

@@ -173,3 +173,29 @@ function guardarComentarioPendiente(
         [$productoId, $email, $comentario, $ranking, $ip]
     );
 }
+
+function listarProductosPublicos(): array
+{
+    return consultarCatalogo(
+        "SELECT p.id, p.nombre, p.descripcion, p.modelo, p.precio,
+                p.imagen, p.destacado,
+                m.nombre AS marca,
+                COALESCE(padre.nombre, categoria.nombre) AS categoria,
+                CASE WHEN padre.id IS NULL THEN '' ELSE categoria.nombre END AS subcategoria,
+                COALESCE(opiniones.puntaje, 0) AS puntaje
+         FROM productos p
+         INNER JOIN marcas m ON m.id = p.marca_id
+         INNER JOIN categorias categoria ON categoria.id = p.categoria_id
+         LEFT JOIN categorias padre ON padre.id = categoria.categoria_padre_id
+         LEFT JOIN (
+             SELECT producto_id, AVG(ranking) AS puntaje
+             FROM comentarios
+             WHERE aprobado = 1
+             GROUP BY producto_id
+         ) opiniones ON opiniones.producto_id = p.id
+         WHERE p.activo = 1
+           AND m.activo = 1
+           AND categoria.activo = 1
+           AND (padre.id IS NULL OR padre.activo = 1)"
+    )->fetchAll();
+}
